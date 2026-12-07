@@ -173,20 +173,22 @@ async def respaldo_drive(
     except (drive.ErrorDrive, OSError, sqlite3.Error, respaldo.ErrorVolcado) as exc:
         logger.exception("Falló el respaldo en Drive")
         raise HTTPException(status_code=502, detail=f"respaldo fallido: {exc}") from exc
-    resultado["seguimiento"] = await _seguimiento_en_drive()
+    copia = await _seguimiento_en_drive()
+    if copia is not None:
+        resultado["seguimiento"] = copia
     return {"ok": True, **resultado}
 
 
-async def _seguimiento_en_drive() -> object:
-    """Copia viva del registro de seguimiento. Un fallo aquí no tumba el
-    respaldo: se registra y la respuesta lo dice."""
+async def _seguimiento_en_drive() -> dict[str, object] | None:
+    """Copia viva del registro de seguimiento, o None si está apagada. Un fallo
+    aquí no tumba el respaldo: se registra y la respuesta lo dice."""
     cliente = drive.obtener()
     if (
         settings.bot_servicio != "actas"
         or not settings.seguimiento_drive_activo
         or cliente is None
     ):
-        return {"activo": False}
+        return None
     db = await connect()
     try:
         rutas = await seguimiento.publicar_en_drive(

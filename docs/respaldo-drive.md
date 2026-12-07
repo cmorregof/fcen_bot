@@ -21,8 +21,14 @@ MemorIA/                                     ← DRIVE_CARPETA_ID
 │           ├── Índice Actas 2026.xlsx       ← un índice por área y año
 │           └── Ingeniería Física/Acta_019_ing_fisica_20261030.pdf
 ├── Oficios/2026/Índice Oficios 2026.xlsx, <área>/<programa>/Oficio_<número>_<programa>_<AAAAMMDD>.pdf
-└── Resoluciones/2026/…
+├── Resoluciones/2026/…
+├── Actas Consejo/2026/Acta_<número>_<instancia>_<AAAAMMDD>.pdf
+└── Seguimiento/2026/                       ← solo con SEGUIMIENTO_DRIVE_ACTIVO=true
+    ├── Seguimiento 2026 - Facultad.xlsx
+    └── <área>/Seguimiento 2026 - <área>.xlsx
 ```
+
+Cada documento archivado guarda su id de Drive en la tabla `documentos_drive`, con los casos que cubre. De ahí salen los enlaces del registro de seguimiento (`docs/seguimiento-solicitudes.md`). La copia nocturna del servicio de actas reemplaza además los libros de `Seguimiento/` cuando `SEGUIMIENTO_DRIVE_ACTIVO=true`; si esa copia falla, el respaldo sigue y la respuesta trae el error.
 
 ### Copia nocturna
 
@@ -46,6 +52,8 @@ Por eso la decisión es: **se archiva el PDF firmado que una persona sube y conf
 | --- | --- | --- | --- |
 | Acta del comité asesor | La administrativa del área | «Oficio y acta» → «Archivar el acta firmada» | Programa de su área, número del acta, fecha de la sesión y el PDF |
 | Oficio o resolución del Consejo | Secretaría de Facultad (o admin) | «Notificaciones» → «Archivar firmado (PDF)» en la fila del caso | El caso con número y fecha de expedición ya guardados (acto expedido) |
+| Varios oficios o resoluciones a la vez | Secretaría de Facultad (o admin) | «Cargar actos firmados» | Que una persona confirme cada cruce (`docs/seguimiento-solicitudes.md`) |
+| Acta del Consejo | MemorIA, al confirmar la primera decisión del acta | «Acta del Consejo» | Que se haya subido en PDF |
 
 Para no archivar borradores:
 

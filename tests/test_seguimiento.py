@@ -407,3 +407,50 @@ async def test_copias_vivas_en_drive(db: Conexion, configurado: DriveFalso) -> N
     await seguimiento.publicar_en_drive(db, configurado, "raiz", CORTE)
     assert len(configurado.archivos()) == 4
     assert sum(1 for x in configurado.llamadas if x.startswith("reemplazar")) == 4
+
+
+async def test_acta_del_consejo_en_drive(
+    db: Conexion,
+    configurado: DriveFalso,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,  # type: ignore[no-untyped-def]
+) -> None:
+    from app.services.drive import acta_consejo
+
+    monkeypatch.setattr(settings, "media_dir", tmp_path)
+    ids = await _sembrar(db)
+    acta_consejo.guardar_pdf(1, b"PK\x03\x04 un docx")  # un Word no se guarda
+    assert await acta_consejo.archivar_si_falta(db, 1, "x@unal.edu.co") is None
+    acta_consejo.guardar_pdf(1, _pdf("Acta del Consejo firmada"))
+    enlace = await acta_consejo.archivar_si_falta(db, 1, "x@unal.edu.co")
+    assert enlace and enlace.startswith("https://drive.google.com/file/d/")
+    assert set(configurado.archivos()) == {
+        "Actas Consejo/2026/Acta_012_facultad_20260320.pdf"
+    }
+    # La segunda confirmación no lo sube otra vez.
+    assert await acta_consejo.archivar_si_falta(db, 1, "x@unal.edu.co") is None
+    filas = {f.caso_id: f for f in await seguimiento.leer(db, 2026)}
+    assert filas[ids["negada"]].enlace_acta_consejo == enlace
+    assert filas[ids["pendiente"]].enlace_acta_consejo == ""
+
+
+def test_script_lee_los_nombres_del_archivo() -> None:
+    import importlib.util
+    from pathlib import Path
+
+    ruta = Path(__file__).parents[1] / "scripts" / "drive_enlaces_anteriores.py"
+    spec = importlib.util.spec_from_file_location("drive_enlaces_anteriores", ruta)
+    assert spec and spec.loader
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    assert modulo.leer_nombre("Acta_003_posgrados_matematicas_20261030.pdf") == (
+        "acta",
+        "003",
+        "posgrados_matematicas",
+        date(2026, 10, 30),
+    )
+    assert modulo.leer_nombre(
+        "Resolución_Res.CFCEN-012-2026_ing_fisica_20260325.pdf"
+    ) == ("resolucion", "Res.CFCEN-012-2026", "ing_fisica", date(2026, 3, 25))
+    assert modulo.leer_nombre("Acta_019_ing_fisica_20261331.pdf") is None
+    assert modulo.leer_nombre("otro.pdf") is None

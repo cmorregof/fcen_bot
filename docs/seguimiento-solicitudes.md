@@ -1,6 +1,6 @@
 # Registro de seguimiento de las solicitudes estudiantiles
 
-**Estado: propuesta de diseño, sin código todavía.**
+**Estado: implementado.** El código está en `app/services/seguimiento.py` (libros), `app/services/documentos.py` (enlaces), `app/services/actos.py` (carga de actos firmados) y `app/services/drive/acta_consejo.py` (acta del Consejo en Drive). Las preguntas del final quedaron con la opción por defecto que allí se indica, mientras Carlos no diga otra cosa.
 
 La Vicedecanatura Académica (profesor Francinelli) pidió una hoja de cálculo con el registro de cada solicitud, por área curricular y por programa. Debe traer la fecha de ingreso, el acta del comité asesor que la trató, el sentido de la decisión y el enlace a la resolución cuando fue aprobada. Además pidió un tablero con las cifras por modalidad para el informe de fin de año.
 
@@ -83,7 +83,7 @@ El año es el de la **fecha de ingreso** de la solicitud. Es la misma unidad de 
 
 ## Cómo se genera
 
-1. **Descarga desde la web.** Un botón «Registro de seguimiento (Excel)» en la pantalla «Indicadores», con selector de año. Cada persona recibe el libro de su alcance sin elegirlo: la decanatura, el de la Facultad; una administrativa, el de su área. Con `?programa=` sale el libro de un solo programa, dentro del alcance de quien lo pide. El endpoint sería `GET /api/web/actas/seguimiento/xlsx?anio=&programa=`. No usa el modelo.
+1. **Descarga desde la web.** Un botón «Registro de seguimiento (Excel)» en la pantalla «Indicadores», con selector de año. Cada persona recibe el libro de su alcance sin elegirlo: la decanatura, el de la Facultad; una administrativa, el de su área. Con `?programa=` sale el libro de un solo programa, dentro del alcance de quien lo pide. El endpoint es `GET /api/web/actas/seguimiento/xlsx?anio=&area=&programa=&anonimo=`; `GET /api/web/actas/seguimiento` lista los libros que cada persona puede pedir. El botón también está en la pantalla de la Secretaría. No usa el modelo.
 2. **Copias vivas en Drive (opcional, apagadas por defecto).** El cron nocturno reemplaza cada noche un libro por nivel:
 
    ```
@@ -121,7 +121,7 @@ El libro sí lleva nombres y documentos, a diferencia de los indicadores. Sin el
 2. «Archivar el acta firmada» y «Archivar firmado (PDF)» guardan ahí el id. El acta queda ligada a su fila de `actas_comite` por programa, año y número.
 3. El enlace se arma como `https://drive.google.com/file/d/<id>/view`.
 
-Los documentos archivados antes de este cambio no tienen id. Un script de una sola vez los busca en Drive por nombre de archivo, que es determinista (`<Tipo>_<número>_<programa>_<AAAAMMDD>.pdf`), y llena la tabla.
+Los documentos archivados antes de este cambio no tienen id. El script `scripts/drive_enlaces_anteriores.py` los busca en Drive por nombre de archivo, que es determinista (`<Tipo>_<número>_<programa>_<AAAAMMDD>.pdf`), y llena la tabla. Un acta se liga con su fila de `actas_comite`; un oficio o una resolución, con el único caso de ese programa que tenga ese número en Notificaciones. Lo que no cruza con certeza se lista y no se liga. Sin `--aplicar` solo muestra lo que haría.
 
 ### Carga de actos firmados en lote, con el modelo
 
@@ -135,7 +135,9 @@ Hoy la Secretaría archiva el PDF firmado caso por caso, desde la fila de Notifi
 
 El sentido del caso nunca sale de esta lectura. Lo registra el acta del Consejo confirmada. El acto firmado solo se compara con él, y una diferencia es una duda que resuelve una persona.
 
-Las **actas del Consejo** siguen entrando por «Acta del Consejo», que ya las lee y las cruza. El único cambio es que, al confirmar el acta, su PDF también se archiva en `MemorIA/Actas Consejo/<año>/` con su id. Así la columna «Acta del Consejo» del Excel lleva enlace.
+Las **actas del Consejo** siguen entrando por «Acta del Consejo», que ya las lee y las cruza. El único cambio es que el PDF subido espera en el disco y, cuando una persona confirma la primera decisión de esa acta, se archiva en `MemorIA/Actas Consejo/<año>/Acta_<número>_<instancia>_<AAAAMMDD>.pdf` con su id. Así la columna «Acta del Consejo» del Excel lleva enlace. Un Word no se archiva, y si Drive falla la confirmación sigue igual.
+
+Los límites de la carga van en variables: `ACTOS_MODELO`, `ACTOS_ESFUERZO`, `ACTOS_MAX_TOKENS`, `ACTOS_MAX_PAGINAS` (páginas que se envían de un PDF escaneado) y `ACTOS_POR_CARGA` (PDF por carga).
 
 ## Qué modelo en cada paso
 
@@ -159,6 +161,8 @@ El modelo queda en una variable (`ACTOS_MODELO`, por defecto `claude-opus-5-5`) 
 5. **No hay rol de Vicedecanatura en la web.** Propongo usar «decanatura». Si la Vicedecanatura necesita un rol propio, es un cambio aparte.
 
 ## Preguntas para Carlos
+
+Mientras no haya respuesta, el código aplica la primera opción de cada pregunta: el enlace al acto (oficio o resolución) solo en las aprobadas, el enlace al acta del Consejo en toda decisión, el año por fecha de ingreso, las copias en Drive apagadas y la secretaría de programa como administrativa del área que pide `?programa=`.
 
 1. El acto de respuesta casi siempre es un **oficio** de la Secretaría y solo el reingreso aprobado sale por **resolución**. ¿El «enlace a la resolución» que pide la Vicedecanatura es el enlace a ese acto, sea oficio o resolución?
 2. ¿Una negada va sin ningún enlace, o con el del acta del Consejo, que también la registra?
