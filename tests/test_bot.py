@@ -190,9 +190,9 @@ async def test_flujo_completo(
     await bot.manejar_update(db, _callback("c:1"))
     botones = tg.mensajes[-1]["botones"]
     assert botones[0][0]["callback_data"] == "k:1:0"
-    await bot.manejar_update(db, _callback("k:1:2"))
+    await bot.manejar_update(db, _callback("k:1:1"))
     pedido = tg.mensajes[-1]["texto"]
-    assert pedido.startswith("Concepto de Elisabeth Restrepo Parra · caso #1")
+    assert pedido.startswith("Concepto de Posidia Pineda Gómez · caso #1")
     await bot.manejar_update(
         db,
         _update(
@@ -205,7 +205,7 @@ async def test_flujo_completo(
         ),
     )
     caso = await repo.get_caso(db, 1)
-    assert caso and [c.miembro for c in caso.conceptos] == ["Elisabeth Restrepo Parra"]
+    assert caso and [c.miembro for c in caso.conceptos] == ["Posidia Pineda Gómez"]
     assert caso.conceptos[0].tratamiento == "La profesora"
 
     # Borrador a pedido: oficio y acta (sin LibreOffice en las pruebas: solo .docx)
@@ -216,7 +216,7 @@ async def test_flujo_completo(
     oficio = _texto_docx(tg.documentos[0]["contenido"])
     acta = _texto_docx(tg.documentos[1]["contenido"])
     assert "Cumple los requisitos" in acta and "Cumple los requisitos" not in oficio
-    assert "La profesora Elisabeth Restrepo Parra expresa:" in acta
+    assert "La profesora Posidia Pineda Gómez expresa:" in acta
 
     # Cierre
     await bot.manejar_update(db, _callback("cerrar:ing_fisica"))

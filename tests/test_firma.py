@@ -231,16 +231,14 @@ async def test_bloqueos(db: aiosqlite.Connection) -> None:
     prep = await firma.preparar(db, direccion=DIR, clave=PROG)
     assert prep.bloqueos and "recomendación" in prep.bloqueos[0]
     # Un programa sin integrantes del comité no tiene quién firme.
-    await _caso(db, programa="ing_biologica", direccion="ciencias_naturales")
-    prep = await firma.preparar(
-        db, direccion="ciencias_naturales", clave="ing_biologica"
-    )
+    await _caso(db, programa="mcf", direccion="ciencias_naturales")
+    prep = await firma.preparar(db, direccion="ciencias_naturales", clave="mcf")
     assert any("no sé quién firma" in b for b in prep.bloqueos)
     with pytest.raises(firma.FirmaNoPermitida, match="no sé quién firma"):
         await firma.firmar(
             db,
             direccion="ciencias_naturales",
-            clave="ing_biologica",
+            clave="mcf",
             radicado="Mz.FCEN.1.066-001-26",
             sesion=SESION,
             caso_ids=prep.caso_ids,

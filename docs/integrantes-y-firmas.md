@@ -13,6 +13,12 @@ oficio y el acta. Si cambia un integrante, se edita esa lista y se abre un PR.
 Los de Matemáticas, Ciencias de la Computación y Estadística salen del correo
 de la administrativa del área del 3-nov-2026.
 
+Los de Ingeniería Física e Ingeniería Biológica salen del correo de la
+directora del Área Curricular de Ciencias Naturales del 20-nov-2026. Los dos
+comités los preside y los firma Natalia Prieto Castañeda. En Ingeniería
+Física la representación estudiantil está vacante; en Ingeniería Biológica el
+nombre va en `REPRESENTANTES_ESTUDIANTILES` con la clave `ing_biologica`.
+
 En una dirección con comité único (el Área Curricular de Posgrados de Ciencias
 Exactas, `docs/direcciones.md`), los integrantes están en la dirección, no en
 cada programa. Los del comité de posgrados salen del acta 029, que envió la
@@ -101,6 +107,10 @@ Requiere la CLI de Railway con sesión iniciada. Para cada firma:
 
 Firmas del 3-nov-2026: «Firma David» → `matematicas`, «Firma prof Fabian» →
 `ciencias_computacion`, «Firma Nubia» → `estadistica`.
+
+**Ciencias Naturales.** La firma de Natalia Prieto Castañeda se carga dos
+veces, una por comité: `ing_fisica` e `ing_biologica`. La firma anterior de
+`ing_fisica`, si existe, era del director saliente y hay que reemplazarla.
 
 **Comité de posgrados.** Su acta la firma David Ocampo, como director del área
 de posgrados, y se busca con la clave de la dirección. La imagen cargada como
