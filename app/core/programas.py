@@ -177,18 +177,20 @@ PROGRAMAS: dict[str, Programa] = {
             extension="55633",
             radicado_prefijo="Mz.FCEN.1.066",
             alias=("ingenieria fisica",),
-            # Acta 19 de 2026.
+            # Correo de la directora del área, 20-nov-2026. La representación
+            # estudiantil está vacante: cuando se elija, se declara aquí.
             miembros=(
                 Miembro(
-                    "Jorge Eduardo Giraldo Aristizábal",
-                    "Director Área Curricular Ciencias Naturales, quien lo preside",
+                    "Natalia Prieto Castañeda",
+                    "Directora Área Curricular de Ciencias Naturales, quien lo preside",
+                    "La profesora",
                 ),
-                Miembro("Jairo de Jesús Agudelo Calle", "Representante Profesoral"),
                 Miembro(
-                    "Elisabeth Restrepo Parra",
+                    "Posidia Pineda Gómez",
                     "Representante Profesoral",
                     "La profesora",
                 ),
+                Miembro("Jairo de Jesús Agudelo Calle", "Representante Profesoral"),
             ),
         ),
         Programa(
@@ -198,6 +200,17 @@ PROGRAMAS: dict[str, Programa] = {
             correo="ingbiologica_man@unal.edu.co",
             extension="55633",
             alias=("ingenieria biologica",),
+            # Correo de la directora del área, 20-nov-2026.
+            miembros=(
+                Miembro(
+                    "Natalia Prieto Castañeda",
+                    "Directora Área Curricular de Ciencias Naturales, quien lo preside",
+                    "La profesora",
+                ),
+                Miembro("Walter Ricardo López", "Representante Profesoral"),
+                Miembro("Fabián Harvey López Vallejo", "Representante Profesoral"),
+            ),
+            representante_estudiantil="Representante Estudiantil",
         ),
         Programa(
             clave="matematicas",

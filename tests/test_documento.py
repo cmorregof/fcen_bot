@@ -149,7 +149,7 @@ def test_plantilla_sin_datos_personales() -> None:
 def test_acta_con_sesion_y_conceptos_y_oficio_sin_ellos() -> None:
     conceptos = [
         Concepto(
-            miembro="Elisabeth Restrepo Parra",
+            miembro="Posidia Pineda Gómez",
             tratamiento="La profesora",
             texto="Recomiendo aprobar.\n\nCumple los requisitos.",
         )
@@ -160,9 +160,7 @@ def test_acta_con_sesion_y_conceptos_y_oficio_sin_ellos() -> None:
     assert "COMITÉ ASESOR PROGRAMA CURRICULAR INGENIERÍA FÍSICA" in texto
     assert "ORDEN DEL DÍA" in texto and "2.1 Persona Ficticia Uno" in texto
     assert "Jairo de Jesús Agudelo Calle, Representante Profesoral." in texto
-    assert (
-        "La profesora Elisabeth Restrepo Parra expresa: “Recomiendo aprobar." in texto
-    )
+    assert "La profesora Posidia Pineda Gómez expresa: “Recomiendo aprobar." in texto
     assert "Cumple los requisitos.”." in texto
     assert (
         "RECOMENDACIÓN: El Comité Asesor recomienda al Consejo de Facultad APROBAR"
