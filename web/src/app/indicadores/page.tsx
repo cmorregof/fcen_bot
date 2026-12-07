@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Mensaje, Pantalla } from "@/components/Pantalla";
+import { RegistroSeguimiento } from "@/components/RegistroSeguimiento";
 import { guardarArchivo, llamar } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
@@ -134,9 +135,10 @@ export default function PaginaIndicadores() {
           ? "Muestra los indicadores de su área curricular: casos, recomendaciones, decisiones del Consejo y tiempos."
           : "Muestra los indicadores de toda la Facultad: casos, recomendaciones, decisiones del Consejo y tiempos.",
         "Cada cifra trae su fuente. Permite descargar el Excel con la pestaña «fuentes».",
+        "Descarga el registro de seguimiento de las solicitudes, por área o por programa.",
       ]}
       noHace={[
-        "No muestra nombres de estudiantes ni documentos.",
+        "Las cifras no muestran nombres de estudiantes ni documentos; el registro de seguimiento sí los trae.",
         "No cuenta como aprobado un caso sin acta del Consejo: figura como pendiente de acta.",
         "No modifica nada.",
       ]}
@@ -173,6 +175,8 @@ export default function PaginaIndicadores() {
       </form>
 
       {error ? <Mensaje tipo="error">{error}</Mensaje> : null}
+
+      <RegistroSeguimiento token={t} />
 
       {reporte && f && v ? (
         <>

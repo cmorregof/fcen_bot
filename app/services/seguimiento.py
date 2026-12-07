@@ -48,6 +48,7 @@ from app.schemas.consejo import (
     SentidoConsejo,
 )
 from app.services import documentos
+from app.services.drive import cliente as drive
 from app.services.indicadores import _DE_CONFIG, _dia_local, _fecha
 from app.services.notificaciones import NOMBRE_ACTO
 
@@ -834,3 +835,37 @@ def xlsx(
 def nombre_xlsx(alcance: Alcance, ano: int, anonimo: bool = False) -> str:
     sufijo = " (sin datos personales)" if anonimo else ""
     return f"Seguimiento {ano} - {alcance.archivo}{sufijo}.xlsx"
+
+
+# ---------------------------------------------------------------------------
+# Copias vivas en Drive (SEGUIMIENTO_DRIVE_ACTIVO; apagadas por defecto)
+# ---------------------------------------------------------------------------
+
+CARPETA_DRIVE = "Seguimiento"
+
+
+async def publicar_en_drive(
+    db: Conexion, cliente: drive.ClienteDrive, raiz: str, hoy: date
+) -> list[str]:
+    """Reemplaza el libro del año de la Facultad y el de cada área en
+    `Seguimiento/<año>/`. Compartir las carpetas lo hace una persona en Drive:
+    MemorIA no comparte archivos con datos personales por su cuenta."""
+    ano = hoy.year
+    filas = await leer(db, ano)
+    libros = [(facultad(), [CARPETA_DRIVE, str(ano)])] + [
+        (area(d), [CARPETA_DRIVE, str(ano), area(d).archivo]) for d in DIRECCIONES
+    ]
+    rutas: list[str] = []
+    for alcance, partes in libros:
+        destino = await drive.carpeta(cliente, raiz, partes)
+        nombre = nombre_xlsx(alcance, ano)
+        contenido = xlsx(filas, alcance, ano, hoy)
+        existente = next(
+            (a for a in await cliente.listar(destino) if a.nombre == nombre), None
+        )
+        if existente:
+            await cliente.reemplazar(existente.id, contenido, MIME_XLSX)
+        else:
+            await cliente.subir(nombre, destino, contenido, MIME_XLSX)
+        rutas.append("/".join([*partes, nombre]))
+    return rutas

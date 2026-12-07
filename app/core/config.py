@@ -158,6 +158,9 @@ class Settings(BaseSettings):
     # confirmar con la Vicedecanatura; docs/respaldo-drive.md).
     drive_actas_serie: str = "ACTAS"
     drive_actas_subserie: str = "ACTAS DE COMITÉS ASESORES DE PROGRAMAS CURRICULARES"
+    # Copia viva del registro de seguimiento (Facultad y cada área) en
+    # Drive, reemplazada cada noche (docs/seguimiento-solicitudes.md).
+    seguimiento_drive_activo: bool = False
 
     # Nombre de la representación estudiantil de cada comité que la tiene. Es
     # un dato personal: no va en el repositorio. Formato

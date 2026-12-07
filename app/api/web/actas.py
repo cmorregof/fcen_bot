@@ -1663,6 +1663,25 @@ def alcance_seguimiento(
     return seguimiento.area(propia) if propia else seguimiento.facultad()
 
 
+@router.get("/seguimiento")
+async def opciones_seguimiento(usuario: _Seguimiento) -> dict[str, object]:
+    """Los libros que esta persona puede descargar: el suyo primero."""
+    propia = _direccion(usuario) if usuario.rol == "administrativa" else None
+    libros: list[dict[str, str]] = []
+    if propia is None:
+        libros.append({"area": "", "programa": "", "nombre": seguimiento.FACULTAD})
+    for clave, d in DIRECCIONES.items():
+        if propia not in (None, clave):
+            continue
+        libros.append({"area": clave, "programa": "", "nombre": d.nombre})
+        libros += [
+            {"area": "", "programa": p, "nombre": f"Programa: {prog.nombre}"}
+            for p, prog in PROGRAMAS.items()
+            if prog.direccion == clave
+        ]
+    return {"ano": indicadores.hoy_local().year, "libros": libros}
+
+
 @router.get("/seguimiento/xlsx")
 async def descargar_seguimiento(
     usuario: _Seguimiento,

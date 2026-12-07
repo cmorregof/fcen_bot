@@ -345,6 +345,17 @@ async def test_web_cada_quien_su_libro(
     comite = await _token("comite@unal.edu.co", "comite", "ciencias_naturales")
     assert c.get(url, headers=comite).status_code == 403
 
+    libros = c.get("/api/web/actas/seguimiento", headers=adm).json()["libros"]
+    assert libros[0] == {
+        "area": "ciencias_naturales",
+        "programa": "",
+        "nombre": "Área Curricular de Ciencias Naturales",
+    }
+    assert {x["programa"] for x in libros[1:]} == {"ing_fisica", "ing_biologica", "mcf"}
+    libros = c.get("/api/web/actas/seguimiento", headers=decana).json()["libros"]
+    assert libros[0]["nombre"] == seguimiento.FACULTAD
+    assert len(libros) == 1 + 3 + 11
+
 
 async def test_archivar_guarda_el_enlace(
     db: Conexion, configurado: DriveFalso, monkeypatch: pytest.MonkeyPatch
@@ -378,3 +389,21 @@ async def test_archivar_guarda_el_enlace(
     assert filas[ids["aprobada"]].enlace_acta_comite.startswith("https://drive")
     assert filas[ids["aprobada"]].enlace_acto == r.json()["enlace"]
     assert isinstance(drive.obtener(), DriveFalso)
+
+
+async def test_copias_vivas_en_drive(db: Conexion, configurado: DriveFalso) -> None:
+    await _sembrar(db)
+    rutas = await seguimiento.publicar_en_drive(db, configurado, "raiz", CORTE)
+    assert rutas == [
+        "Seguimiento/2026/Seguimiento 2026 - Facultad.xlsx",
+        "Seguimiento/2026/Ciencias Naturales/Seguimiento 2026 - Ciencias Naturales.xlsx",
+        "Seguimiento/2026/Matemáticas y Estadística/"
+        "Seguimiento 2026 - Matemáticas y Estadística.xlsx",
+        "Seguimiento/2026/Posgrados de Ciencias Exactas/"
+        "Seguimiento 2026 - Posgrados de Ciencias Exactas.xlsx",
+    ]
+    assert set(configurado.archivos()) == set(rutas)
+    # La noche siguiente se reemplazan, no se duplican.
+    await seguimiento.publicar_en_drive(db, configurado, "raiz", CORTE)
+    assert len(configurado.archivos()) == 4
+    assert sum(1 for x in configurado.llamadas if x.startswith("reemplazar")) == 4
