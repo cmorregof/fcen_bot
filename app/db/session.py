@@ -263,6 +263,31 @@ _ESQUEMA = (
         PRIMARY KEY (acta_id, caso_id)
     )
     """,
+    # Cada PDF firmado archivado en Drive, con su id para armar el enlace
+    # (app/services/documentos.py). Un documento puede cubrir varios casos.
+    """
+    CREATE TABLE IF NOT EXISTS documentos_drive (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        tipo             TEXT NOT NULL,
+        numero           TEXT,
+        fecha            TEXT,
+        programa         TEXT,
+        drive_id         TEXT NOT NULL UNIQUE,
+        ruta             TEXT NOT NULL,
+        sha256           TEXT,
+        acta_comite_id   INTEGER REFERENCES actas_comite(id),
+        acta_consejo_id  INTEGER REFERENCES actas_consejo(id),
+        archivado_por    TEXT NOT NULL,
+        creado           TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS documento_casos (
+        documento_id  INTEGER NOT NULL REFERENCES documentos_drive(id),
+        caso_id       INTEGER NOT NULL REFERENCES casos(id),
+        PRIMARY KEY (documento_id, caso_id)
+    )
+    """,
 )
 
 

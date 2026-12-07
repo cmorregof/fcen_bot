@@ -100,6 +100,12 @@ MATRIZ: dict[str, dict[str, set[str]]] = {
             "decanatura",
             "admin",
         },
+        "/api/web/actas/seguimiento/xlsx?anio=2026": {
+            "administrativa",
+            "secretaria",
+            "decanatura",
+            "admin",
+        },
         "/api/web/usuarios": {"admin"},
     },
 }
