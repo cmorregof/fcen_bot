@@ -107,6 +107,14 @@ class Settings(BaseSettings):
     anexos_max_tokens: int = 8000
     anexos_max_caracteres: int = 30_000
     anexos_max_paginas: int = 10
+    # Lectura de los actos firmados que la Secretaría sube en lote
+    # (app/services/actos.py): muchos llegan escaneados, con sello y firma
+    # encima del texto (docs/seguimiento-solicitudes.md).
+    actos_modelo: str = "claude-opus-5-5"
+    actos_esfuerzo: str = "medium"
+    actos_max_tokens: int = 4000
+    actos_max_paginas: int = 6
+    actos_por_carga: int = 40
     # Precios en USD por millón de tokens, para el comando /costo.
     precio_input_mtok: float = 2.0
     precio_output_mtok: float = 10.0
