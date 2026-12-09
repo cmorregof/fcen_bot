@@ -16,7 +16,7 @@ from app.api.web.auth import Db, Usuario
 from app.core.config import settings
 from app.core.programas import DIRECCIONES, PROGRAMAS, comite_de, comites_de
 from app.db import repo
-from app.services import flujo
+from app.services import documentos, flujo
 from app.services.drive import archivo
 from app.services.drive import cliente as drive
 
@@ -51,12 +51,18 @@ async def _leer(subido: UploadFile) -> bytes:
     return await subido.read(archivo.MAX_BYTES + 1)
 
 
-async def _archivar(doc: archivo.Documento) -> dict[str, object]:
+async def _archivar(
+    db: Db,
+    doc: archivo.Documento,
+    *,
+    caso_ids: tuple[int, ...] = (),
+    acta_comite_id: int | None = None,
+) -> dict[str, object]:
     cliente = drive.obtener()
     if cliente is None:
         raise HTTPException(503, "El archivo en Drive no está configurado.")
     try:
-        ruta = await archivo.archivar(cliente, settings.drive_carpeta_id, doc)
+        hecho = await archivo.archivar_con_id(cliente, settings.drive_carpeta_id, doc)
     except archivo.DocumentoNoValido as exc:
         raise HTTPException(422, str(exc)) from exc
     except archivo.YaArchivado as exc:
@@ -66,12 +72,34 @@ async def _archivar(doc: archivo.Documento) -> dict[str, object]:
         raise HTTPException(
             502, "Drive no recibió el archivo. Intente de nuevo."
         ) from exc
-    return {"archivado": True, "ruta": ruta}
+    # El id de Drive da el enlace del registro de seguimiento.
+    await documentos.registrar(
+        db,
+        documentos.Registro(
+            tipo=doc.tipo,
+            numero=doc.numero,
+            fecha=doc.fecha,
+            programa=doc.programa,
+            drive_id=hecho.drive_id,
+            ruta=hecho.ruta,
+            archivado_por=doc.archivado_por,
+            contenido=doc.contenido,
+            acta_comite_id=acta_comite_id,
+        ),
+        caso_ids,
+    )
+    await db.commit()
+    return {
+        "archivado": True,
+        "ruta": hecho.ruta,
+        "enlace": documentos.enlace(hecho.drive_id),
+    }
 
 
 @router.post("/archivo/acta")
 async def acta_firmada(
     usuario: _Area,
+    db: Db,
     programa: Annotated[str, Form()],
     numero: Annotated[str, Form()],
     fecha: Annotated[date, Form()],
@@ -85,6 +113,7 @@ async def acta_firmada(
     if comite is None or comite.direccion != usuario.direccion:
         raise HTTPException(404, "Ese programa no es de su área.")
     return await _archivar(
+        db,
         archivo.Documento(
             tipo="acta",
             numero=numero,
@@ -92,7 +121,8 @@ async def acta_firmada(
             programa=comite.clave,
             contenido=await _leer(pdf),
             archivado_por=usuario.correo,
-        )
+        ),
+        acta_comite_id=await documentos.acta_comite_de(db, comite.clave, fecha, numero),
     )
 
 
@@ -121,6 +151,7 @@ async def oficio_firmado(
         )
     tipo: archivo.TipoDocumento = "resolucion" if fila[0] == "resolucion" else "oficio"
     resultado = await _archivar(
+        db,
         archivo.Documento(
             tipo=tipo,
             numero=str(fila[1]),
@@ -128,7 +159,8 @@ async def oficio_firmado(
             programa=caso.programa,
             contenido=await _leer(pdf),
             archivado_por=usuario.correo,
-        )
+        ),
+        caso_ids=(caso_id,),
     )
     # Ya está en Drive: la línea del caso lo registra (app/services/flujo.py).
     try:

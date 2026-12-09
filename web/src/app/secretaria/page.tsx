@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Mensaje, Pantalla } from "@/components/Pantalla";
+import { RegistroSeguimiento } from "@/components/RegistroSeguimiento";
 import { guardarArchivo, llamar } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
@@ -244,11 +245,12 @@ export default function PaginaSecretaria() {
         "Descarga el borrador del oficio o la resolución y registra su número y sus fechas.",
         "Calcula los tiempos de respuesta, con Excel.",
         "Descarga las cifras para Calidad y el SUIT.",
+        "Descarga el registro de seguimiento de las solicitudes de la Facultad, de un área o de un programa.",
         "Si Drive está activo, guarda el PDF firmado en el archivo oficial.",
       ]}
       noHace={[
         "No notifica ni envía nada.",
-        "El Excel no lleva nombres ni documentos.",
+        "El Excel de tiempos no lleva nombres ni documentos; el registro de seguimiento sí los trae.",
       ]}
     >
       <form
@@ -277,6 +279,8 @@ export default function PaginaSecretaria() {
       </form>
 
       {error ? <Mensaje tipo="error">{error}</Mensaje> : null}
+
+      <RegistroSeguimiento token={t} />
 
       {datos ? (
         <>

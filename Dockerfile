@@ -49,6 +49,8 @@ COPY scripts/sembrar_practica.py ./scripts/sembrar_practica.py
 COPY scripts/migrar_sqlite_a_postgres.py ./scripts/migrar_sqlite_a_postgres.py
 # Restaurar la base desde Drive dentro del contenedor (docs/respaldo-drive.md).
 COPY scripts/drive_restaurar.py ./scripts/drive_restaurar.py
+# Enlaces de Drive de los PDF archivados antes de guardar su id (docs/seguimiento-solicitudes.md).
+COPY scripts/drive_enlaces_anteriores.py ./scripts/drive_enlaces_anteriores.py
 RUN uv sync --frozen --no-dev
 
 ENV BOT_SERVICIO=actas DATA_DIR=/data

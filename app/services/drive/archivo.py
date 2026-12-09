@@ -311,6 +311,12 @@ async def _actualizar_indice(
         await cliente.subir(nombre, carpeta, contenido, MIME_XLSX)
 
 
+@dataclass(frozen=True)
+class Archivado:
+    ruta: str
+    drive_id: str
+
+
 async def archivar(
     cliente: drive.ClienteDrive,
     raiz: str,
@@ -319,6 +325,17 @@ async def archivar(
 ) -> str:
     """Sube el PDF firmado y agrega su fila al índice del año. Devuelve la
     ruta legible en Drive."""
+    return (await archivar_con_id(cliente, raiz, doc, hoy)).ruta
+
+
+async def archivar_con_id(
+    cliente: drive.ClienteDrive,
+    raiz: str,
+    doc: Documento,
+    hoy: date | None = None,
+) -> Archivado:
+    """Como `archivar`, y además devuelve el id del archivo en Drive, para
+    guardar el enlace (app/services/documentos.py)."""
     paginas = validar(doc)
     hoy = hoy or datetime.now(ZoneInfo(settings.timezone)).date()
     async with _candado:
@@ -327,7 +344,7 @@ async def archivar(
 
 async def _archivar(
     cliente: drive.ClienteDrive, raiz: str, doc: Documento, paginas: int, hoy: date
-) -> str:
+) -> Archivado:
     archivo = nombre_archivo(doc)
     partes = ruta(doc)
     nivel = len(ruta_indice(doc))
@@ -335,8 +352,8 @@ async def _archivar(
     destino = await drive.carpeta(cliente, carpeta_indice, partes[nivel:])
     if any(a.nombre == archivo for a in await cliente.listar(destino)):
         raise YaArchivado(f"Ya está archivado: {'/'.join([*partes, archivo])}")
-    await cliente.subir(archivo, destino, doc.contenido, MIME_PDF)
+    drive_id = await cliente.subir(archivo, destino, doc.contenido, MIME_PDF)
     await _actualizar_indice(
         cliente, carpeta_indice, doc, fila_indice(doc, archivo, paginas, hoy)
     )
-    return "/".join([*partes, archivo])
+    return Archivado("/".join([*partes, archivo]), drive_id)

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from docx import Document
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from pydantic import BaseModel
 
+from app.servicios.calidad import reloj
 from app.servicios.calidad.avance import borrador as bor
 from app.servicios.calidad.avance import corrida as avance
 from app.servicios.calidad.avance import fuentes
@@ -65,6 +67,13 @@ def falso(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModeloFalso:
         return modelo
 
     monkeypatch.setattr(avance, "crear_cliente", crear)
+    # La evidencia que se registra en la prueba lleva la fecha de reloj.ahora().
+    # Para que cuente como nueva en CORTE, el reloj queda antes de esa fecha.
+    monkeypatch.setattr(
+        reloj,
+        "ahora",
+        lambda: datetime(2026, 11, 20, 9, 0, tzinfo=ZoneInfo("America/Bogota")),
+    )
     return modelo
 
 

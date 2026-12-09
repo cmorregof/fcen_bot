@@ -6,6 +6,9 @@ cd "$(dirname "$0")/.."
 DATA_DIR="${DATA_DIR:-data/web-local}"
 export DATA_DIR WEB_AUTH_DEV=true WEB_SESSION_SECRET="${WEB_SESSION_SECRET:-solo-local}"
 export WEB_ORIGINS="${WEB_ORIGINS:-http://localhost:3000}"
+# Un .env de trabajo puede traer rutas fijas y el token del bot real. Vacías,
+# cada servicio usa su carpeta dentro de DATA_DIR y nada sale a Telegram.
+export DB_PATH= MEDIA_DIR= OUTPUT_DIR= TELEGRAM_BOT_TOKEN= TELEGRAM_WEBHOOK_SECRET=
 export ADMISION_INSUMOS_DIR="${ADMISION_INSUMOS_DIR:-tests/fixtures/admision}"
 puerto=8001
 for servicio in actas calidad admision oportunidades; do

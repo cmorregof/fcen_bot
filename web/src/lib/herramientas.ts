@@ -47,6 +47,13 @@ export const HERRAMIENTAS: Herramienta[] = [
     roles: ["secretaria", "admin"],
   },
   {
+    ruta: "/secretaria/actos",
+    titulo: "Cargar actos firmados",
+    descripcion: "Leer oficios y resoluciones y ligarlos a su caso.",
+    servicio: "actas",
+    roles: ["secretaria", "admin"],
+  },
+  {
     ruta: "/indicadores",
     titulo: "Indicadores",
     descripcion: "Casos, decisiones y tiempos, con Excel.",
