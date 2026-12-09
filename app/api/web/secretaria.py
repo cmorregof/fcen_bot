@@ -3,21 +3,26 @@ estadísticas del Consejo para Calidad."""
 
 from __future__ import annotations
 
+from datetime import date
+from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel
 
 from app.api.web import auth
 from app.api.web.auth import Db, Usuario
 from app.db import repo
 from app.services import (
+    actos,
     estadisticas_consejo,
     flujo,
     indicadores,
     notificaciones,
     oficio_consejo,
 )
+from app.services.drive import archivo
 
 router = APIRouter(prefix="/actas/secretaria", tags=["secretaria"])
 
@@ -117,3 +122,110 @@ async def oficio(caso_id: int, usuario: _Registra, db: Db) -> Response:
             )
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Actos firmados en lote (app/services/actos.py): el modelo lee, una regla
+# cruza y la Secretaría confirma. Nada se archiva sin su confirmación.
+# ---------------------------------------------------------------------------
+
+
+@router.get("/actos")
+async def ver_actos(_: _Registra, db: Db) -> dict[str, object]:
+    return {"actos": await actos.a_json(db, await actos.listar(db))}
+
+
+@router.post("/actos")
+async def cargar_actos(
+    usuario: _Registra,
+    db: Db,
+    archivos: Annotated[list[UploadFile], File()],
+) -> dict[str, object]:
+    recibidos = []
+    for a in archivos:
+        datos = await a.read(archivo.MAX_BYTES * 4 + 1)
+        recibidos.append((a.filename or "acto.pdf", datos))
+    try:
+        carga = await actos.cargar(db, recibidos, usuario.correo)
+    except actos.ErrorActos as exc:
+        raise HTTPException(422, str(exc)) from None
+    leidos = [a for a in await actos.listar(db, pendientes=False) if a.id in carga.ids]
+    return {"actos": await actos.a_json(db, leidos), "omitidos": carga.omitidos}
+
+
+@router.get("/actos/{acto_id}/pdf")
+async def pdf_acto(acto_id: int, _: _Registra, db: Db) -> FileResponse:
+    acto = await actos.obtener(db, acto_id)
+    if acto is None or not acto.ruta or not Path(acto.ruta).exists():
+        raise HTTPException(404, "Ese PDF ya no está guardado.")
+    return FileResponse(acto.ruta, media_type="application/pdf")
+
+
+class CuerpoConfirmar(BaseModel):
+    caso_id: int
+    tipo: notificaciones.Acto
+    numero: str
+    fecha: date
+    reemplazar: bool = False
+
+
+@router.post("/actos/{acto_id}/confirmar")
+async def confirmar_acto(
+    acto_id: int, cuerpo: CuerpoConfirmar, usuario: _Registra, db: Db
+) -> dict[str, object]:
+    try:
+        enlace = await actos.confirmar(
+            db,
+            acto_id,
+            actos.Confirmacion(**cuerpo.model_dump()),
+            persona=usuario.correo,
+            rol=usuario.rol,
+            hoy=indicadores.hoy_local(),
+        )
+    except actos.Conflicto as exc:
+        raise HTTPException(409, str(exc)) from None
+    except actos.ErrorActos as exc:
+        raise HTTPException(422, str(exc)) from None
+    return {"confirmado": True, "enlace": enlace}
+
+
+class CuerpoCiertos(BaseModel):
+    ids: list[int]
+
+
+@router.post("/actos/confirmar-ciertos")
+async def confirmar_ciertos(
+    cuerpo: CuerpoCiertos, usuario: _Registra, db: Db
+) -> dict[str, object]:
+    """Confirma, uno por uno, los que la regla dio por ciertos y la persona
+    marcó después de verlos. Los demás se dejan pendientes con su motivo."""
+    hechos: list[int] = []
+    fallidos: dict[int, str] = {}
+    for acto_id in cuerpo.ids:
+        acto = await actos.obtener(db, acto_id)
+        propuesta = actos.confirmacion_propuesta(acto) if acto else None
+        if acto is None or propuesta is None:
+            fallidos[acto_id] = "No es un cruce cierto: revíselo uno por uno."
+            continue
+        try:
+            await actos.confirmar(
+                db,
+                acto_id,
+                propuesta,
+                persona=usuario.correo,
+                rol=usuario.rol,
+                hoy=indicadores.hoy_local(),
+            )
+            hechos.append(acto_id)
+        except actos.ErrorActos as exc:
+            fallidos[acto_id] = str(exc)
+    return {"confirmados": hechos, "fallidos": fallidos}
+
+
+@router.post("/actos/{acto_id}/descartar")
+async def descartar_acto(acto_id: int, usuario: _Registra, db: Db) -> dict[str, object]:
+    try:
+        await actos.descartar(db, acto_id, usuario.correo)
+    except actos.ErrorActos as exc:
+        raise HTTPException(422, str(exc)) from None
+    return {"descartado": True}

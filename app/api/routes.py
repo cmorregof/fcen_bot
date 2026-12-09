@@ -12,7 +12,7 @@ from app.core.conexion import probar_postgres, servidor_sin_credenciales
 from app.core.config import settings
 from app.db.session import connect
 from app.schemas.telegram import Update
-from app.services import borrador, indicadores, reporte_mensual, resumen
+from app.services import borrador, indicadores, reporte_mensual, resumen, seguimiento
 from app.services.drive import cliente as drive
 from app.services.drive import respaldo
 from app.servicios import despachar_update
@@ -173,7 +173,33 @@ async def respaldo_drive(
     except (drive.ErrorDrive, OSError, sqlite3.Error, respaldo.ErrorVolcado) as exc:
         logger.exception("Falló el respaldo en Drive")
         raise HTTPException(status_code=502, detail=f"respaldo fallido: {exc}") from exc
+    copia = await _seguimiento_en_drive()
+    if copia is not None:
+        resultado["seguimiento"] = copia
     return {"ok": True, **resultado}
+
+
+async def _seguimiento_en_drive() -> dict[str, object] | None:
+    """Copia viva del registro de seguimiento, o None si está apagada. Un fallo
+    aquí no tumba el respaldo: se registra y la respuesta lo dice."""
+    cliente = drive.obtener()
+    if (
+        settings.bot_servicio != "actas"
+        or not settings.seguimiento_drive_activo
+        or cliente is None
+    ):
+        return None
+    db = await connect()
+    try:
+        rutas = await seguimiento.publicar_en_drive(
+            db, cliente, settings.drive_carpeta_id, indicadores.hoy_local()
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("No se pudo publicar el registro de seguimiento en Drive")
+        return {"activo": True, "error": str(exc)}
+    finally:
+        await db.close()
+    return {"activo": True, "archivos": rutas}
 
 
 @router.get("/internal/cifras")

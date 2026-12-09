@@ -47,6 +47,7 @@ from app.services import (
     flujo,
     indicadores,
     oficio_consejo,
+    seguimiento,
     suit,
 )
 from app.services.drive import cliente as drive
@@ -1625,6 +1626,84 @@ async def descargar_indicadores(
             "Content-Disposition": (
                 f'attachment; filename="{indicadores.nombre_xlsx(reporte)}"'
             )
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# Registro de seguimiento de las solicitudes (docs/seguimiento-solicitudes.md):
+# lleva nombres y documentos. La decanatura (decana y vicedecana), la
+# Secretaría de Facultad y el admin reciben el libro de la Facultad y pueden
+# pedir el de un área o un programa; cada administrativa, el de su área o el
+# de un programa de su área.
+# ---------------------------------------------------------------------------
+
+_Seguimiento = Annotated[
+    Usuario,
+    Depends(auth.requiere("administrativa", "secretaria", "decanatura", "admin")),
+]
+
+
+def alcance_seguimiento(
+    usuario: Usuario, area: str = "", programa: str = ""
+) -> seguimiento.Alcance:
+    propia = _direccion(usuario) if usuario.rol == "administrativa" else None
+    if programa:
+        if programa not in PROGRAMAS:
+            raise HTTPException(404, "No conozco ese programa.")
+        if propia is not None and PROGRAMAS[programa].direccion != propia:
+            raise HTTPException(404, "Ese programa no es de su área.")
+        return seguimiento.programa(programa)
+    if area:
+        if area not in DIRECCIONES:
+            raise HTTPException(404, "No conozco esa área curricular.")
+        if propia is not None and area != propia:
+            raise HTTPException(404, "Esa área no es la suya.")
+        return seguimiento.area(area)
+    return seguimiento.area(propia) if propia else seguimiento.facultad()
+
+
+@router.get("/seguimiento")
+async def opciones_seguimiento(usuario: _Seguimiento) -> dict[str, object]:
+    """Los libros que esta persona puede descargar: el suyo primero."""
+    propia = _direccion(usuario) if usuario.rol == "administrativa" else None
+    libros: list[dict[str, str]] = []
+    if propia is None:
+        libros.append({"area": "", "programa": "", "nombre": seguimiento.FACULTAD})
+    for clave, d in DIRECCIONES.items():
+        if propia not in (None, clave):
+            continue
+        libros.append({"area": clave, "programa": "", "nombre": d.nombre})
+        libros += [
+            {"area": "", "programa": p, "nombre": f"Programa: {prog.nombre}"}
+            for p, prog in PROGRAMAS.items()
+            if prog.direccion == clave
+        ]
+    return {"ano": indicadores.hoy_local().year, "libros": libros}
+
+
+@router.get("/seguimiento/xlsx")
+async def descargar_seguimiento(
+    usuario: _Seguimiento,
+    db: Db,
+    anio: str = "",
+    area: str = "",
+    programa: str = "",
+    anonimo: bool = False,
+) -> Response:
+    hoy = indicadores.hoy_local()
+    try:
+        ano = seguimiento.ano_de(anio, hoy)
+    except seguimiento.AnoInvalido as exc:
+        raise HTTPException(422, str(exc)) from None
+    alcance = alcance_seguimiento(usuario, area, programa)
+    filas = await seguimiento.leer(db, ano, alcance.direccion)
+    nombre = seguimiento.nombre_xlsx(alcance, ano, anonimo)
+    return Response(
+        content=seguimiento.xlsx(filas, alcance, ano, hoy, anonimo),
+        media_type=seguimiento.MIME_XLSX,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}"
         },
     )
 

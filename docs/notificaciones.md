@@ -23,6 +23,8 @@ El **semestre** es calendario y se toma por la fecha de la sesión del Consejo:
 - 2026-1S va de enero a junio.
 - 2026-2S va de julio a diciembre.
 
+Para varios actos firmados a la vez está la pantalla **Cargar actos firmados**. Opus lee cada PDF, MemorIA lo cruza con su caso y una persona confirma. Al confirmar se archiva en Drive y se llenan el número y la fecha de expedición si faltaban. Ver `docs/seguimiento-solicitudes.md`.
+
 Código:
 
 - `app/services/notificaciones.py`

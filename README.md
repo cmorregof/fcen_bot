@@ -121,6 +121,8 @@ Para la decanatura (ids en `DECANATURA_TELEGRAM_IDS`): `/resumen`, con cifras po
 
 Para la decanatura y los administradores (`ADMIN_TELEGRAM_IDS`): `/indicadores [periodo]`, con casos recibidos, recomendados, decididos por el Consejo y pendientes de acta, y los días de la solicitud a la recomendación y de la recomendación al Consejo (mediana y percentil 90), más el Excel con la pestaña «fuentes». En la web, la pantalla «Indicadores» muestra lo mismo: toda la Facultad a la decanatura y al admin, y su área a cada administrativa. Con `REPORTE_MENSUAL_ACTIVO=true` (apagado por defecto), el día 1 de cada mes a las 7:30 a. m. cada área recibe sus cifras y la Vicedecanatura el consolidado. Definiciones: `docs/indicadores.md`.
 
+El **registro de seguimiento** es un Excel con una fila por solicitud: fecha de ingreso, acta del comité, decisión del Consejo y enlace al acto firmado cuando fue aprobada, más un tablero por modalidad. Sale por Facultad, por área o por programa, desde «Indicadores» o la pantalla de la Secretaría. La Secretaría carga los actos firmados en lote en «Cargar actos firmados»: Opus los lee, MemorIA los cruza con sus casos y una persona confirma. Diseño: `docs/seguimiento-solicitudes.md`.
+
 ## Puesta en marcha
 
 1. **Créditos de la API.** En claude.ai, ve a Settings → Billing → API credits y vincula una organización de la Console (el plan Max 5x trae 100 USD al mes). Luego crea una API key en la Console.

@@ -41,6 +41,7 @@ from app.schemas.consejo import (
     SentidoConsejo,
 )
 from app.services import flujo, formatos
+from app.services.drive import acta_consejo as acta_consejo_drive
 from app.services.extraccion import get_estructurador
 
 logger = logging.getLogger(__name__)
@@ -492,7 +493,7 @@ async def leer_y_registrar(
                 "Suba la sección de asuntos estudiantiles en partes."
             )
         raise ErrorActa(f"No pude leer el acta: {resultado.error or 'sin resultado'}.")
-    return await registrar_acta(
+    registrada = await registrar_acta(
         db,
         leida=leida,
         texto=texto,
@@ -501,6 +502,9 @@ async def leer_y_registrar(
         archivo_nombre=nombre_archivo,
         subido_por=subido_por,
     )
+    # Espera en el disco hasta que se confirme una decisión (Drive).
+    acta_consejo_drive.guardar_pdf(registrada.acta_id, datos)
+    return registrada
 
 
 # ---------------------------------------------------------------------------
@@ -758,6 +762,8 @@ async def aplicar(
         await db.rollback()
         raise
     await avisar(db, caso, decision)
+    # El PDF del acta queda en Drive con la primera decisión confirmada.
+    await acta_consejo_drive.archivar_si_falta(db, acta.id, persona)
     return decision
 
 

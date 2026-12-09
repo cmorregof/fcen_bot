@@ -215,6 +215,24 @@ async def guardar(
 ) -> None:
     """Guarda el acto y sus fechas, y lleva la línea del caso a expedida o
     notificada (app/services/flujo.py). Si la línea no lo admite, no guarda."""
+    try:
+        await escribir(db, caso_id, registro, usuario, rol=rol)
+    except flujo.TransicionNoPermitida:
+        await db.rollback()
+        raise
+    await db.commit()
+
+
+async def escribir(
+    db: Conexion,
+    caso_id: int,
+    registro: Registro,
+    usuario: str,
+    *,
+    rol: str = "secretaria",
+) -> None:
+    """Lo mismo que `guardar`, sin commit ni rollback: para quien escribe más
+    cosas en la misma transacción (app/services/actos.py)."""
 
     def iso(d: date | None) -> str | None:
         return d.isoformat() if d else None
@@ -239,20 +257,34 @@ async def guardar(
             usuario,
         ),
     )
-    try:
-        await flujo.sincronizar_secretaria(
-            db,
-            caso_id,
-            numero=registro.numero,
-            fecha_expedicion=iso(registro.fecha_expedicion),
-            fecha_notificacion=iso(registro.fecha_notificacion),
-            rol=rol,
-            persona=usuario,
-        )
-    except flujo.TransicionNoPermitida:
-        await db.rollback()
-        raise
-    await db.commit()
+    await flujo.sincronizar_secretaria(
+        db,
+        caso_id,
+        numero=registro.numero,
+        fecha_expedicion=iso(registro.fecha_expedicion),
+        fecha_notificacion=iso(registro.fecha_notificacion),
+        rol=rol,
+        persona=usuario,
+    )
+
+
+async def registro_de(db: Conexion, caso_id: int) -> Registro | None:
+    """Lo que la Secretaría ya registró para el caso, si algo."""
+    cur = await db.execute(
+        "SELECT acto, numero, fecha_ingreso, fecha_expedicion, fecha_notificacion"
+        " FROM notificaciones WHERE caso_id = ?",
+        (caso_id,),
+    )
+    r = await cur.fetchone()
+    if r is None:
+        return None
+    return Registro(
+        acto="resolucion" if r[0] == "resolucion" else "oficio",
+        numero=str(r[1] or ""),
+        fecha_ingreso=_dia(r[2]),
+        fecha_expedicion=_dia(r[3]),
+        fecha_notificacion=_dia(r[4]),
+    )
 
 
 async def decidido_por_facultad(db: Conexion, caso_id: int) -> bool:

@@ -107,6 +107,14 @@ class Settings(BaseSettings):
     anexos_max_tokens: int = 8000
     anexos_max_caracteres: int = 30_000
     anexos_max_paginas: int = 10
+    # Lectura de los actos firmados que la Secretaría sube en lote
+    # (app/services/actos.py): muchos llegan escaneados, con sello y firma
+    # encima del texto (docs/seguimiento-solicitudes.md).
+    actos_modelo: str = "claude-opus-5-5"
+    actos_esfuerzo: str = "medium"
+    actos_max_tokens: int = 4000
+    actos_max_paginas: int = 6
+    actos_por_carga: int = 40
     # Precios en USD por millón de tokens, para el comando /costo.
     precio_input_mtok: float = 2.0
     precio_output_mtok: float = 10.0
@@ -158,6 +166,9 @@ class Settings(BaseSettings):
     # confirmar con la Vicedecanatura; docs/respaldo-drive.md).
     drive_actas_serie: str = "ACTAS"
     drive_actas_subserie: str = "ACTAS DE COMITÉS ASESORES DE PROGRAMAS CURRICULARES"
+    # Copia viva del registro de seguimiento (Facultad y cada área) en
+    # Drive, reemplazada cada noche (docs/seguimiento-solicitudes.md).
+    seguimiento_drive_activo: bool = False
 
     # Nombre de la representación estudiantil de cada comité que la tiene. Es
     # un dato personal: no va en el repositorio. Formato
