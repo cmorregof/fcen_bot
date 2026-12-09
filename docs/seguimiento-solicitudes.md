@@ -1,6 +1,6 @@
 # Registro de seguimiento de las solicitudes estudiantiles
 
-**Estado: implementado.** El código está en `app/services/seguimiento.py` (libros), `app/services/documentos.py` (enlaces), `app/services/actos.py` (carga de actos firmados) y `app/services/drive/acta_consejo.py` (acta del Consejo en Drive). Las preguntas del final quedaron con la opción por defecto que allí se indica, mientras Carlos no diga otra cosa.
+**Estado: implementado.** El código está en `app/services/seguimiento.py` (libros), `app/services/documentos.py` (enlaces), `app/services/actos.py` (carga de actos firmados) y `app/services/drive/acta_consejo.py` (acta del Consejo en Drive). Las decisiones abiertas se cerraron el 9 de diciembre de 2026 (ver «Decisiones»).
 
 La Vicedecanatura Académica (profesor Francinelli) pidió una hoja de cálculo con el registro de cada solicitud, por área curricular y por programa. Debe traer la fecha de ingreso, el acta del comité asesor que la trató, el sentido de la decisión y el enlace a la resolución cuando fue aprobada. Además pidió un tablero con las cifras por modalidad para el informe de fin de año.
 
@@ -158,17 +158,17 @@ El modelo queda en una variable (`ACTOS_MODELO`, por defecto `claude-opus-5-5`) 
 2. **Solicitudes anteriores a MemorIA.** Los casos que no pasaron por MemorIA no aparecen. Para el informe de 2026 el registro empieza cuando cada área empezó a usarlo. El Léeme lo dice, con la fecha del primer caso de cada programa.
 3. **Decisiones parciales.** El Consejo decide un sentido por caso. Si aprobó una asignatura y negó otra, el sentido queda como «otra decisión» y la columna «Texto de la decisión» trae el texto literal.
 4. **Permisos de Drive.** Los archivos son de la cuenta dueña de MemorIA con el alcance `drive.file`. El enlace abre solo para quien tenga acceso a la carpeta `MemorIA`. Hay que compartir la carpeta con la Vicedecanatura y la Secretaría.
-5. **No hay rol de Vicedecanatura en la web.** Propongo usar «decanatura». Si la Vicedecanatura necesita un rol propio, es un cambio aparte.
+5. **No hay rol de Vicedecanatura en la web.** La vicedecana usa «decanatura». Si la Vicedecanatura necesita un rol propio, es un cambio aparte.
 
-## Preguntas para Carlos
+## Decisiones (9 dic 2026)
 
-Mientras no haya respuesta, el código aplica la primera opción de cada pregunta: el enlace al acto (oficio o resolución) solo en las aprobadas, el enlace al acta del Consejo en toda decisión, el año por fecha de ingreso, las copias en Drive apagadas y la secretaría de programa como administrativa del área que pide `?programa=`.
+Carlos aprobó las opciones recomendadas. El código ya las aplica.
 
-1. El acto de respuesta casi siempre es un **oficio** de la Secretaría y solo el reingreso aprobado sale por **resolución**. ¿El «enlace a la resolución» que pide la Vicedecanatura es el enlace a ese acto, sea oficio o resolución?
-2. ¿Una negada va sin ningún enlace, o con el del acta del Consejo, que también la registra?
-3. ¿El año se cuenta por fecha de ingreso (propuesta) o por fecha de la sesión del Consejo?
-4. ¿Se encienden las copias vivas en Drive desde el principio?
-5. ¿Algún programa tiene una secretaria distinta de la administrativa del área? Si es así, ¿debe ver solo su programa y no el resto del área?
+1. **El enlace del acto.** El «enlace a la resolución» que pide la Vicedecanatura es el enlace al acto de respuesta, sea oficio o resolución. Casi siempre es un oficio de la Secretaría; solo el reingreso aprobado sale por resolución.
+2. **Las negadas.** No llevan enlace al acto. Sí llevan el enlace al acta del Consejo, como toda solicitud decidida, porque esa acta también registra la negación.
+3. **El año.** Se cuenta por fecha de ingreso de la solicitud. El Léeme advierte que el Excel de Calidad cuenta por fecha de la sesión del Consejo.
+4. **Las copias en Drive.** Quedan apagadas. La descarga desde la web basta para empezar, y encenderlas exige compartir antes cada carpeta de área con sus personas. Se encienden con `SEGUIMIENTO_DRIVE_ACTIVO=true`.
+5. **La secretaría de programa.** Hoy es la administrativa del área. Si un programa tiene una secretaria propia, se registra como administrativa del área y descarga el libro de su programa. Si debe ver solo su programa, hace falta un rol nuevo, que es un cambio aparte.
 
 ## Fuera de alcance
 
