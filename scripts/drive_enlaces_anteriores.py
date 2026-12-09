@@ -10,10 +10,11 @@ app/services/drive/archivo.py), así que se cruza sin modelo:
   Notificaciones y cuyo programa coinciden, si es uno solo.
 
 Lo que no cruza con certeza se lista y no se liga. Se corre una vez, dentro
-del contenedor del servicio de actas (`railway ssh`):
+del contenedor del servicio de actas, desde el repositorio ligado con
+`railway link` al servicio fcen_bot:
 
-    python scripts/drive_enlaces_anteriores.py            # solo muestra
-    python scripts/drive_enlaces_anteriores.py --aplicar  # además guarda
+    railway ssh uv run --no-dev python scripts/drive_enlaces_anteriores.py            # solo muestra
+    railway ssh uv run --no-dev python scripts/drive_enlaces_anteriores.py --aplicar  # además guarda
 """
 
 from __future__ import annotations
