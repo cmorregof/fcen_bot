@@ -121,7 +121,7 @@ El libro sí lleva nombres y documentos, a diferencia de los indicadores. Sin el
 2. «Archivar el acta firmada» y «Archivar firmado (PDF)» guardan ahí el id. El acta queda ligada a su fila de `actas_comite` por programa, año y número.
 3. El enlace se arma como `https://drive.google.com/file/d/<id>/view`.
 
-Los documentos archivados antes de este cambio no tienen id. El script `scripts/drive_enlaces_anteriores.py` los busca en Drive por nombre de archivo, que es determinista (`<Tipo>_<número>_<programa>_<AAAAMMDD>.pdf`), y llena la tabla. Un acta se liga con su fila de `actas_comite`; un oficio o una resolución, con el único caso de ese programa que tenga ese número en Notificaciones. Lo que no cruza con certeza se lista y no se liga. Sin `--aplicar` solo muestra lo que haría.
+Los documentos archivados antes de este cambio no tienen id. El script `scripts/drive_enlaces_anteriores.py` los busca en Drive por nombre de archivo, que es determinista (`<Tipo>_<número>_<programa>_<AAAAMMDD>.pdf`), y llena la tabla. Un acta se liga con su fila de `actas_comite`; un oficio o una resolución, con el único caso de ese programa que tenga ese número en Notificaciones. Lo que no cruza con certeza se lista y no se liga. Sin `--aplicar` solo muestra lo que haría. Se corre en el servicio de actas: `railway ssh uv run --no-dev python scripts/drive_enlaces_anteriores.py`.
 
 ### Carga de actos firmados en lote, con el modelo
 
